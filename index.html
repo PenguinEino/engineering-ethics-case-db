@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231f3557%27/%3E%3Cpath d=%27M16 6v20M8 11h16M12 26h8%27 stroke=%27white%27 stroke-width=%272.4%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<title>技術者倫理 ケーススタディ・データベース</title>
+<meta name="description" content="技術者倫理の事件・事故を6つの観点で整理・登録・検索・HTML出力できるケーススタディ・データベース">
+<style>
+:root{
+  --navy:#16263f; --navy2:#1f3557; --slate:#475569; --muted:#64748b; --line:#dbe2ec;
+  --bg:#f3f5f9; --card:#ffffff; --accent:#2f6fb5; --accent-soft:#e6eef8; --warn:#b4452f; --ok:#2f7d5b;
+  --radius:12px; --shadow:0 1px 2px rgba(22,38,63,.06),0 4px 14px rgba(22,38,63,.06);
+  --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Noto Sans JP","Noto Sans CJK JP","Meiryo",system-ui,sans-serif;
+  --serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP",serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--font);background:var(--bg);color:#1e293b;line-height:1.75;font-size:15px}
+button,input,textarea{font:inherit;color:inherit}
+header.top{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;padding:18px 28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center;border:1px solid rgba(255,255,255,.25)}
+.logo svg{width:26px;height:26px}
+.top h1{font-size:19px;margin:0;font-family:var(--serif);letter-spacing:.04em;font-weight:700}
+.top p{margin:0;font-size:12.5px;color:#c7d3e6}
+.top .spacer{flex:1}
+.stat{display:flex;gap:10px}
+.stat span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);padding:4px 12px;border-radius:999px;font-size:12.5px;color:#e6edf8}
+.toolbar{max-width:1400px;margin:18px auto 0;padding:0 28px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{flex:1;min-width:240px;position:relative}
+.search input{width:100%;padding:10px 14px 10px 40px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none;transition:.15s}
+.search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,181,.15)}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.btn{border:1px solid var(--line);background:#fff;color:var(--navy);padding:9px 16px;border-radius:10px;cursor:pointer;font-weight:600;font-size:14px;transition:.15s;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--accent-soft);border-color:#b9cde6}
+.btn.primary{background:var(--navy2);border-color:var(--navy2);color:#fff}
+.btn.primary:hover{background:var(--navy)}
+.btn.danger{color:var(--warn)}
+.btn.danger:hover{background:#fbeeea;border-color:#f0c9bf}
+.btn.sm{padding:6px 12px;font-size:13px}
+.tabs{display:inline-flex;background:#e6eaf1;border-radius:10px;padding:3px}
+.tabs button{border:0;background:transparent;padding:7px 16px;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px;color:var(--slate)}
+.tabs button.on{background:#fff;color:var(--navy);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+main{max-width:1400px;margin:16px auto 40px;padding:0 28px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+main.table-mode{grid-template-columns:minmax(0,1fr)}
+main>section{min-width:0}
+main.table-mode #listPane{display:none}
+main:not(.table-mode) #tablePane{display:none}
+main.table-mode #detailPane{display:none}
+.list{display:flex;flex-direction:column;gap:10px;max-height:calc(100vh - 170px);overflow:auto;padding:2px 4px 4px 2px;position:sticky;top:12px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;cursor:pointer;transition:.15s;text-align:left;width:100%}
+.item:hover{border-color:#b9cde6;box-shadow:var(--shadow)}
+.item.on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,181,.14);background:#f8fbff}
+.item .no{font-size:11.5px;color:var(--accent);font-weight:700;letter-spacing:.08em}
+.item h3{margin:2px 0 6px;font-size:15px;line-height:1.5;font-family:var(--serif);color:var(--navy)}
+.item p{margin:0;font-size:12.8px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;line-height:1.65}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.detail-head{padding:24px 30px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#f8fafd,#fff);display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.detail-head .ttl{flex:1;min-width:260px}
+.detail-head .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;margin-bottom:6px}
+.detail-head h2{margin:0;font-size:23px;line-height:1.5;font-family:var(--serif);color:var(--navy)}
+.detail-head .meta{font-size:12.5px;color:var(--muted);margin-top:4px}
+.actions{display:flex;gap:8px}
+.sections{padding:8px 30px 28px;display:grid;grid-template-columns:1fr 1fr;gap:18px 26px}
+.sec{padding-top:14px}
+.sec.full{grid-column:1/-1}
+.sec h4{margin:0 0 6px;font-size:13.5px;color:var(--navy2);display:flex;align-items:center;gap:8px}
+.sec h4 i{font-style:normal;background:var(--navy2);color:#fff;border-radius:6px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px}
+.sec h4 small{color:var(--muted);font-weight:500;margin-left:auto;font-size:12px}
+.sec .body{white-space:pre-wrap;word-break:break-word;background:#f8fafc;border:1px solid #e8edf4;border-left:4px solid var(--accent);border-radius:8px;padding:12px 16px;font-size:14.5px}
+.sec.full .body{background:#fff;border-left-color:var(--navy2)}
+.empty{padding:70px 20px;text-align:center;color:var(--muted)}
+.table-wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;min-width:1500px;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:10px 12px;vertical-align:top;text-align:left}
+thead th{background:var(--navy2);color:#fff;font-weight:600;position:sticky;top:0;white-space:nowrap}
+tbody tr:nth-child(even){background:#f8fafc}
+tbody tr:hover{background:var(--accent-soft)}
+td.nm{font-weight:700;color:var(--navy);min-width:150px;font-family:var(--serif)}
+tbody td:nth-child(n+3):nth-child(-n+7){min-width:200px}
+td.num{width:40px;text-align:center;color:var(--muted)}
+.hl{background:#fff3b0;border-radius:3px}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:flex-start;justify-content:center;padding:30px 16px;overflow:auto;z-index:20}
+.overlay.open{display:flex}
+.modal{background:#fff;border-radius:16px;width:min(780px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal header{padding:18px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.modal header h2{margin:0;font-size:18px;font-family:var(--serif);color:var(--navy);flex:1}
+.modal .x{border:0;background:none;font-size:24px;cursor:pointer;color:var(--muted);line-height:1}
+.modal form{padding:8px 26px 24px}
+.field{margin-top:16px}
+.field label{display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:14px;color:var(--navy2);margin-bottom:5px}
+.field label i{font-style:normal;background:var(--navy2);color:#fff;border-radius:6px;min-width:22px;height:22px;display:inline-grid;place-items:center;font-size:12px;flex:none}
+.field label .req{color:var(--warn);font-size:12px;font-weight:600}
+.field textarea,.field input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;outline:none;resize:vertical;line-height:1.7;transition:.15s}
+.field textarea{min-height:92px}
+.field textarea:focus,.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,181,.15)}
+.counter{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:4px}
+.counter .bar{flex:1;height:5px;background:#e6eaf1;border-radius:3px;align-self:center;margin-right:12px;overflow:hidden}
+.counter .bar b{display:block;height:100%;width:0;background:var(--accent);transition:.15s}
+.counter.warn{color:#b7791f}.counter.warn .bar b{background:#d69e2e}
+.counter.max{color:var(--warn);font-weight:700}.counter.max .bar b{background:var(--warn)}
+.err{color:var(--warn);font-size:12.5px;margin-top:3px;display:none}
+.field.bad .err{display:block}.field.bad input,.field.bad textarea{border-color:var(--warn)}
+.foot{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 20px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;font-size:14px;z-index:40}
+.toast.show{opacity:1;transform:translateX(-50%)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:0 20px 30px}
+@media (max-width:980px){
+  main{grid-template-columns:1fr}.list{position:static;max-height:none;flex-direction:row;overflow-x:auto;padding-bottom:8px}
+  .item{min-width:260px;width:260px;flex:none}.sections{grid-template-columns:1fr;padding:6px 18px 22px}.detail-head{padding:18px}
+  .toolbar,main{padding:0 14px}header.top{padding:14px 16px}
+}
+@media print{header.top,.toolbar,#listPane,.actions,footer{display:none!important}main{display:block}.panel{box-shadow:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 7h14M5 7l-3 7a3.5 3.5 0 0 0 6 0L5 7zm14 0-3 7a3.5 3.5 0 0 0 6 0l-3-7zM8 21h8"/></svg></div>
+  <div>
+    <h1>技術者倫理 ケーススタディ・データベース</h1>
+    <p>事件・事故を6つの観点で整理し、自分の考えを記録する</p>
+  </div>
+  <div class="spacer"></div>
+  <div class="stat"><span id="statCount">0 件</span><span>ブラウザ内に自動保存</span></div>
+</header>
+
+<div class="toolbar">
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="キーワード検索（名称・あらまし・各考察から横断検索）" aria-label="キーワード検索">
+  </div>
+  <div class="tabs" role="tablist">
+    <button id="tabDetail" class="on" role="tab">詳細表示</button>
+    <button id="tabTable" role="tab">一覧表</button>
+  </div>
+  <button class="btn primary" id="btnNew">＋ 新規登録</button>
+  <button class="btn" id="btnExport" title="現在の一覧を1つのHTMLファイルとしてダウンロードします">⬇ HTMLで一覧出力</button>
+</div>
+
+<main id="main">
+  <aside id="listPane"><div class="list" id="list"></div></aside>
+  <section>
+    <div class="panel" id="detailPane"></div>
+    <div class="panel" id="tablePane">
+      <div class="table-wrap"><table>
+        <thead><tr><th>No.</th><th>① 事件・事故の名称</th><th>② 事件のあらまし</th><th>③ 誰がいけなかったのか</th><th>④ 誰を頼るべきだったのか</th><th>⑤ 不利益を貫く場面でどうするか</th><th>⑥ 経営者になったらどう経営するか</th><th>操作</th></tr></thead>
+        <tbody id="tbody"></tbody>
+      </table></div>
+    </div>
+  </section>
+</main>
+<footer>データはこのブラウザのlocalStorageにのみ保存されます。 <button class="btn sm" id="btnReset">サンプルデータに戻す</button></footer>
+
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <header><h2 id="mTitle">新規登録</h2><button class="x" id="mClose" aria-label="閉じる">×</button></header>
+    <form id="form" novalidate>
+      <div class="field" data-f="name"><label><i>1</i>事件・事故の名称 <span class="req">必須</span></label><input name="name" maxlength="100" placeholder="例：スペースシャトル・チャレンジャー号爆発事故"><div class="err">名称を入力してください。</div></div>
+      <div class="field" data-f="summary"><label><i>2</i>事件のあらまし（400字以内） <span class="req">必須</span></label><textarea name="summary" rows="5" placeholder="いつ・どこで・何が起き、どのような被害や影響があったかを400字以内でまとめます。"></textarea>
+        <div class="counter" id="cnt"><div class="bar"><b></b></div><span><b id="cntNum">0</b> / 400字</span></div><div class="err">あらましを入力してください。</div></div>
+      <div class="field" data-f="culprit"><label><i>3</i>誰がいけなかったのでしょうか？（判断を誤ったのは誰？） <span class="req">必須</span></label><textarea name="culprit" rows="3"></textarea><div class="err">入力してください。</div></div>
+      <div class="field" data-f="rely"><label><i>4</i>いけなかった人（人たち）は、誰を頼るべきだったのでしょうか？ <span class="req">必須</span></label><textarea name="rely" rows="3"></textarea><div class="err">入力してください。</div></div>
+      <div class="field" data-f="stance"><label><i>5</i>自分が会社にとって不利益になる考えを貫く場面で、立場が危うくなるとき、どうするか？ <span class="req">必須</span></label><textarea name="stance" rows="4"></textarea><div class="err">入力してください。</div></div>
+      <div class="field" data-f="future"><label><i>6</i>将来、会社の経営者になったとき、どのように会社を経営するか？ <span class="req">必須</span></label><textarea name="future" rows="4"></textarea><div class="err">入力してください。</div></div>
+      <div class="foot"><button type="button" class="btn" id="mCancel">キャンセル</button><button type="submit" class="btn primary" id="mSave">保存する</button></div>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script>
+(function(){
+"use strict";
+const KEY="rinri_case_db_v1", MAX=400;
+const $=s=>document.querySelector(s);
+const FIELDS=[["name","事件・事故の名称"],["summary","事件のあらまし（400字以内）"],["culprit","誰がいけなかったのでしょうか？（判断を誤ったのは誰？）"],["rely","いけなかった人（人たち）は、誰を頼るべきだったのでしょうか？"],["stance","自分が会社にとって不利益になる考えを貫く場面で、立場が危うくなるとき、どうするか？"],["future","将来、会社の経営者になったとき、どのように会社を経営するか？"]];
+let cases=load(), selected=null, query="", editingId=null;
+
+function load(){
+  try{const r=localStorage.getItem(KEY); if(r){const a=JSON.parse(r); if(Array.isArray(a)) return a;}}catch(e){}
+  return JSON.parse(JSON.stringify(window.SAMPLE_CASES||[]));
+}
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(cases));}catch(e){toast("保存に失敗しました（ストレージが使えません）");} }
+const len=s=>[...s].length;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function hl(s){ const e=esc(s); if(!query.trim()) return e;
+  const terms=query.trim().split(/\s+/).filter(Boolean).map(t=>esc(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&"));
+  return e.replace(new RegExp("("+terms.join("|")+")","gi"),'<mark class="hl">$1</mark>'); }
+function filtered(){
+  const terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if(!terms.length) return cases;
+  return cases.filter(c=>{const t=FIELDS.map(f=>c[f[0]]).join("\n").toLowerCase(); return terms.every(k=>t.includes(k));});
+}
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("show"),2200);}
+function fmt(ts){ if(!ts) return "サンプル事例"; const d=new Date(ts); return "登録："+d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate(); }
+
+function render(){
+  const list=filtered();
+  $("#statCount").textContent=cases.length+" 件"+(query.trim()?"（検索結果 "+list.length+" 件）":"");
+  if(!list.find(c=>c.id===selected)) selected=list.length?list[0].id:null;
+  $("#list").innerHTML=list.length? list.map(c=>{const i=cases.indexOf(c)+1;
+    return `<button class="item ${c.id===selected?"on":""}" data-id="${esc(c.id)}"><div class="no">CASE ${String(i).padStart(2,"0")}</div><h3>${hl(c.name)}</h3><p>${esc(c.summary)}</p></button>`}).join("")
+    : `<div class="empty">該当する事例がありません</div>`;
+  renderDetail(); renderTable();
+  location.hash=selected?("#/case/"+selected):"";
+}
+function renderDetail(){
+  const c=cases.find(x=>x.id===selected), p=$("#detailPane");
+  if(!c){p.innerHTML=`<div class="empty"><p>事例がありません。「＋ 新規登録」から追加してください。</p></div>`;return;}
+  const i=cases.indexOf(c)+1;
+  const sec=(n,label,k,full,extra)=>`<div class="sec ${full?"full":""}"><h4><i>${n}</i>${label}${extra||""}</h4><div class="body">${hl(c[k])}</div></div>`;
+  p.innerHTML=`<div class="detail-head"><div class="ttl"><span class="badge">CASE ${String(i).padStart(2,"0")}</span><h2>${hl(c.name)}</h2><div class="meta">${fmt(c.created)}${c.updated?"　／　更新："+new Date(c.updated).toLocaleDateString("ja-JP"):""}</div></div>
+   <div class="actions"><button class="btn sm" data-act="edit">編集</button><button class="btn sm danger" data-act="del">削除</button></div></div>
+   <div class="sections">
+   ${sec(2,"事件のあらまし","summary",true,`<small>${len(c.summary)} / 400字</small>`)}
+   ${sec(3,"誰がいけなかったのでしょうか？（判断を誤ったのは誰？）","culprit")}
+   ${sec(4,"いけなかった人（人たち）は、誰を頼るべきだったのでしょうか？","rely")}
+   ${sec(5,"自分が会社にとって不利益になる考えを貫く場面で、立場が危うくなるとき、どうするか？","stance")}
+   ${sec(6,"将来、会社の経営者になったとき、どのように会社を経営するか？","future")}
+   </div>`;
+}
+function renderTable(){
+  const list=filtered();
+  $("#tbody").innerHTML=list.length?list.map(c=>`<tr data-id="${esc(c.id)}"><td class="num">${cases.indexOf(c)+1}</td><td class="nm">${hl(c.name)}</td>${["summary","culprit","rely","stance","future"].map(k=>`<td>${hl(c[k])}</td>`).join("")}<td style="white-space:nowrap"><button class="btn sm" data-act="view">詳細</button> <button class="btn sm" data-act="edit">編集</button> <button class="btn sm danger" data-act="del">削除</button></td></tr>`).join(""):`<tr><td colspan="8" class="empty">該当する事例がありません</td></tr>`;
+}
+
+/* modal */
+const form=$("#form");
+function updateCount(){
+  const ta=form.summary; let v=ta.value; const arr=[...v];
+  if(arr.length>MAX){ta.value=arr.slice(0,MAX).join("");}
+  const n=Math.min(arr.length,MAX), box=$("#cnt");
+  $("#cntNum").textContent=n; box.querySelector(".bar b").style.width=(n/MAX*100)+"%";
+  box.className="counter"+(n>=MAX?" max":n>=360?" warn":"");
+  box.lastElementChild.innerHTML=`<b id="cntNum">${n}</b> / 400字`+(n>=MAX?"（上限に達しました）":`（あと${MAX-n}字）`);
+}
+function openModal(id){
+  editingId=id||null; const c=cases.find(x=>x.id===id);
+  $("#mTitle").textContent=c?"事例を編集":"新規登録";
+  FIELDS.forEach(([k])=>{form[k].value=c?c[k]:"";});
+  document.querySelectorAll(".field").forEach(f=>f.classList.remove("bad"));
+  updateCount(); $("#overlay").classList.add("open"); $("#overlay").setAttribute("aria-hidden","false"); setTimeout(()=>form.name.focus(),30);
+}
+function closeModal(){$("#overlay").classList.remove("open");$("#overlay").setAttribute("aria-hidden","true");}
+form.summary.addEventListener("input",updateCount);
+form.addEventListener("submit",e=>{
+  e.preventDefault(); let ok=true;
+  FIELDS.forEach(([k])=>{const bad=!form[k].value.trim(); form.querySelector(`[data-f="${k}"]`).classList.toggle("bad",bad); if(bad) ok=false;});
+  if(!ok){toast("未入力の項目があります");return;}
+  const v={}; FIELDS.forEach(([k])=>v[k]=form[k].value.trim());
+  if(len(v.summary)>MAX){toast("あらましは400字以内で入力してください");return;}
+  if(editingId){const c=cases.find(x=>x.id===editingId); Object.assign(c,v,{updated:Date.now()}); selected=c.id; toast("更新しました");}
+  else{const c=Object.assign({id:"c"+Date.now().toString(36),created:Date.now()},v); cases.push(c); selected=c.id; toast("登録しました");}
+  save(); closeModal(); query=""; $("#q").value=""; render();
+});
+$("#btnNew").onclick=()=>openModal();
+$("#mClose").onclick=$("#mCancel").onclick=closeModal;
+$("#overlay").addEventListener("mousedown",e=>{if(e.target.id==="overlay")closeModal();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+
+/* events */
+$("#q").addEventListener("input",e=>{query=e.target.value;render();});
+$("#list").addEventListener("click",e=>{const b=e.target.closest(".item");if(b){selected=b.dataset.id;render();}});
+function act(e){
+  const b=e.target.closest("[data-act]"); if(!b) return;
+  const tr=b.closest("tr"); const id=tr?tr.dataset.id:selected;
+  if(b.dataset.act==="edit") openModal(id);
+  else if(b.dataset.act==="view"){selected=id;setMode(false);render();}
+  else if(b.dataset.act==="del"){const c=cases.find(x=>x.id===id); if(c&&confirm("「"+c.name+"」を削除します。よろしいですか？")){cases=cases.filter(x=>x.id!==id); if(selected===id)selected=null; save(); render(); toast("削除しました");}}
+}
+$("#detailPane").addEventListener("click",act); $("#tablePane").addEventListener("click",act);
+function setMode(t){$("#main").classList.toggle("table-mode",t);$("#tabTable").classList.toggle("on",t);$("#tabDetail").classList.toggle("on",!t);}
+$("#tabDetail").onclick=()=>setMode(false); $("#tabTable").onclick=()=>setMode(true);
+$("#btnReset").onclick=()=>{if(confirm("すべてのデータを破棄して、サンプルデータに戻します。よろしいですか？")){cases=JSON.parse(JSON.stringify(window.SAMPLE_CASES));selected=null;save();render();toast("サンプルデータに戻しました");}};
+
+/* HTML export */
+$("#btnExport").onclick=()=>{
+  const list=filtered(); if(!list.length){toast("出力する事例がありません");return;}
+  const now=new Date(), ds=now.getFullYear()+"年"+(now.getMonth()+1)+"月"+(now.getDate())+"日";
+  const rows=list.map((c,i)=>`<tr><td class="n">${i+1}</td><th class="nm">${esc(c.name)}</th><td>${esc(c.summary)}</td><td>${esc(c.culprit)}</td><td>${esc(c.rely)}</td><td>${esc(c.stance)}</td><td>${esc(c.future)}</td></tr>`).join("\n");
+  const html=`<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>技術者倫理 ケーススタディ一覧表</title>
+<style>
+body{font-family:"Hiragino Sans","Yu Gothic","Noto Sans JP","Noto Sans CJK JP",Meiryo,sans-serif;margin:0;padding:28px;color:#1e293b;background:#f3f5f9;line-height:1.7}
+h1{font-size:22px;margin:0 0 4px;color:#16263f}p.s{margin:0 0 18px;color:#64748b;font-size:13px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:13px}
+th,td{border:1px solid #cbd5e1;padding:9px 11px;vertical-align:top;text-align:left;white-space:pre-wrap}
+thead th{background:#1f3557;color:#fff;white-space:nowrap}tbody tr:nth-child(even){background:#f8fafc}
+th.nm{background:#eef3fa;color:#16263f;min-width:140px}td.n{text-align:center}
+@media print{body{background:#fff;padding:8px}table{font-size:10px}}
+</style></head><body>
+<h1>技術者倫理 事件・事故ケーススタディ 一覧表</h1>
+<p class="s">出力日：${ds}　／　全${list.length}件</p>
+<table><thead><tr><th>No.</th><th>事件・事故の名称</th><th>事件のあらまし（400字以内）</th><th>誰がいけなかったのでしょうか？</th><th>いけなかった人は、誰を頼るべきだったのでしょうか？</th><th>自分が会社にとって不利益になる考えを貫く場面で、立場が危うくなるとき、どうするか？</th><th>将来、会社の経営者になったとき、どのように会社を経営するか？</th></tr></thead>
+<tbody>
+${rows}
+</tbody></table></body></html>`;
+  const blob=new Blob([html],{type:"text/html;charset=utf-8"}), a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="技術者倫理_ケーススタディ一覧_"+now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0")+".html";
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast("一覧表HTMLを出力しました（"+list.length+"件）");
+};
+
+/* init from hash */
+const m=location.hash.match(/^#\/case\/(.+)$/); if(m&&cases.find(c=>c.id===m[1])) selected=m[1];
+if(/[?&]view=table/.test(location.search)) setMode(true);
+render();
+window.__app={openModal};
+})();
+</script>
+</body>
+</html>
